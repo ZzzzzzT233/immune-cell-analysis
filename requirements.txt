@@ -1,0 +1,19 @@
+# Data handling (Part 1, 2, 4) - sqlite3 is in the Python standard library
+pandas>=2.2
+numpy>=1.26
+
+# Statistics (Part 3): Mann-Whitney U, multiple-testing correction
+scipy>=1.13
+statsmodels>=0.14
+
+# Plots (Part 3 boxplots)
+matplotlib>=3.8
+seaborn>=0.13
+plotly>=5.22
+
+# Interactive dashboard
+streamlit>=1.36
+
+# Testing / lint
+pytest>=8.0
+ruff>=0.5
