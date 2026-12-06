@@ -164,13 +164,19 @@ def verify(db_path, n_rows, n_populations):
     return counts
 
 
-def main():
-    rows, populations = read_csv(CSV_PATH)
+def build_database(csv_path=CSV_PATH, db_path=DB_PATH):
+    """Build the database from the CSV. Returns (n_csv_rows, rows per table)."""
+    rows, populations = read_csv(csv_path)
     tables = build_tables(rows, populations)
-    load(tables, DB_PATH)
-    counts = verify(DB_PATH, len(rows), len(populations))
+    load(tables, db_path)
+    counts = verify(db_path, len(rows), len(populations))
+    return len(rows), counts
 
-    print(f"Loaded {len(rows)} rows from {CSV_PATH.name} into {DB_PATH.name}")
+
+def main():
+    n_rows, counts = build_database()
+
+    print(f"Loaded {n_rows} rows from {CSV_PATH.name} into {DB_PATH.name}")
     for name, count in counts.items():
         print(f"  {name:<12}{count:>7} rows")
 
