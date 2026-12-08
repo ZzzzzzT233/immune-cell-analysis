@@ -292,6 +292,94 @@ def format_statistics(statistics):
     )
 
 
+# ---------------------------------------------------------------------------
+# Part 4: subsets of the data
+# ---------------------------------------------------------------------------
+
+# Samples joined to their subject. Every filter is optional: a filter that
+# is NULL keeps all values, so the same query serves any combination.
+COHORT_CTE = """
+WITH cohort AS (
+    SELECT
+        sa.sample_id                 AS sample,
+        su.subject_id                AS subject,
+        su.project,
+        su.condition,
+        su.treatment,
+        su.response,
+        su.sex,
+        su.age,
+        sa.sample_type,
+        sa.time_from_treatment_start
+    FROM samples sa
+    JOIN subjects su ON su.subject_id = sa.subject_id
+    WHERE (:condition   IS NULL OR su.condition = :condition)
+      AND (:treatment   IS NULL OR su.treatment = :treatment)
+      AND (:sample_type IS NULL OR sa.sample_type = :sample_type)
+      AND (:time        IS NULL OR sa.time_from_treatment_start = :time)
+      AND (:sex         IS NULL OR su.sex = :sex)
+      AND (:response    IS NULL OR su.response = :response)
+)
+"""
+
+FILTERS = ("condition", "treatment", "sample_type", "time", "sex", "response")
+
+# The subset asked for in Part 4: melanoma PBMC samples at baseline from
+# patients treated with miraclib.
+BASELINE = {"condition": "melanoma", "treatment": "miraclib", "sample_type": "PBMC", "time": 0}
+
+
+def _filter_parameters(filters):
+    unknown = set(filters) - set(FILTERS)
+    if unknown:
+        raise ValueError(f"unknown filters: {sorted(unknown)}; choose from {FILTERS}")
+    return {name: filters.get(name) for name in FILTERS}
+
+
+def _query(sql, filters, db_path):
+    with closing(connect(db_path)) as connection:
+        return pd.read_sql_query(COHORT_CTE + sql, connection, params=_filter_parameters(filters))
+
+
+def select_samples(db_path=DB_PATH, **filters):
+    """Return the samples that match the filters, one row per sample."""
+    return _query("SELECT * FROM cohort ORDER BY sample", filters, db_path)
+
+
+def samples_per_project(db_path=DB_PATH, **filters):
+    """Count the matching samples in each project."""
+    sql = "SELECT project, COUNT(*) AS n_samples FROM cohort GROUP BY project ORDER BY project"
+    return _query(sql, filters, db_path)
+
+
+def subjects_by(column, db_path=DB_PATH, **filters):
+    """Count the matching subjects per value of a subject column.
+
+    A subject with several matching samples is counted once.
+    """
+    if column not in ("response", "sex", "project", "condition", "treatment"):
+        raise ValueError(f"cannot group subjects by {column!r}")
+    sql = (
+        f"SELECT {column}, COUNT(DISTINCT subject) AS n_subjects "
+        f"FROM cohort GROUP BY {column} ORDER BY {column}"
+    )
+    return _query(sql, filters, db_path)
+
+
+def mean_count(population, db_path=DB_PATH, **filters):
+    """Return (mean cell count, number of samples) of one population in a subset."""
+    sql = """
+    SELECT AVG(c.count) AS mean_count, COUNT(*) AS n_samples
+    FROM cohort
+    JOIN cell_counts c ON c.sample_id = cohort.sample
+    WHERE c.population = :population
+    """
+    parameters = {**_filter_parameters(filters), "population": population}
+    with closing(connect(db_path)) as connection:
+        mean, n_samples = connection.execute(COHORT_CTE + sql, parameters).fetchone()
+    return mean, n_samples
+
+
 def main():
     OUTPUT_DIR.mkdir(exist_ok=True)
 
@@ -335,6 +423,39 @@ def main():
         f"Saved to {statistics_path.relative_to(ROOT)}, "
         f"{combined_path.relative_to(ROOT)} and {figure_path.relative_to(ROOT)}"
     )
+
+    baseline = select_samples(**BASELINE)
+    by_project = samples_per_project(**BASELINE)
+    by_response = subjects_by("response", **BASELINE)
+    by_sex = subjects_by("sex", **BASELINE)
+    baseline_path = OUTPUT_DIR / "baseline_samples.csv"
+    counts_path = OUTPUT_DIR / "baseline_counts.csv"
+    baseline.to_csv(baseline_path, index=False)
+    pd.concat(
+        [
+            by_project.set_axis(["value", "count"], axis=1).assign(breakdown="samples per project"),
+            by_response.set_axis(["value", "count"], axis=1).assign(
+                breakdown="subjects by response"
+            ),
+            by_sex.set_axis(["value", "count"], axis=1).assign(breakdown="subjects by sex"),
+        ]
+    )[["breakdown", "value", "count"]].to_csv(counts_path, index=False)
+
+    print("\nPart 4: melanoma PBMC samples at baseline (day 0) from miraclib patients")
+    print(f"{len(baseline)} samples from {baseline['subject'].nunique()} subjects")
+    print("\nSamples per project")
+    print(by_project.to_string(index=False))
+    print("\nSubjects by response")
+    print(by_response.to_string(index=False))
+    print("\nSubjects by sex")
+    print(by_sex.to_string(index=False))
+
+    mean, n_samples = mean_count("b_cell", condition="melanoma", sex="M", response="yes", time=0)
+    print(
+        "\nAverage B cell count, melanoma male responders at day 0 "
+        f"(all sample types and treatments): {mean:.2f} ({n_samples} samples)"
+    )
+    print(f"Saved to {baseline_path.relative_to(ROOT)} and {counts_path.relative_to(ROOT)}")
 
 if __name__ == "__main__":
     main()
