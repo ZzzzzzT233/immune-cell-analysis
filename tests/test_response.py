@@ -83,7 +83,9 @@ def test_statistics_match_hand_calculation():
     # Responders 12, 15, 18 vs non-responders 9, 11, 14.
     # Of the 3 x 3 pairs the responder is higher in 8, so U = 8 and the
     # exact two-sided p-value is 2 * 2/20 = 0.2.
-    result = analysis.compare_responders(frame({"yes": [12, 15, 18], "no": [9, 11, 14]}))
+    result = analysis.compare_responders(
+        frame({"yes": [12, 15, 18], "no": [9, 11, 14]})
+    )
     row = result.iloc[0]
     assert (row["n_responders"], row["n_non_responders"]) == (3, 3)
     assert row["median_responders"] == 15
@@ -115,7 +117,9 @@ def test_benjamini_hochberg_correction_matches_hand_calculation():
 def test_clear_difference_is_reported_as_significant():
     responders = list(range(30, 50))
     non_responders = list(range(20))
-    result = analysis.compare_responders(frame({"yes": responders, "no": non_responders}))
+    result = analysis.compare_responders(
+        frame({"yes": responders, "no": non_responders})
+    )
     assert result["significant"].all()
     assert result["prob_responder_higher"].iloc[0] == 1.0
 
@@ -156,6 +160,13 @@ def test_boxplot_file_is_written(cohort_db, tmp_path):
     assert path.stat().st_size > 0
 
 
+def test_group_without_any_samples_gives_an_empty_table(cohort_db):
+    cohort = analysis.response_frequencies(cohort_db, condition="lymphoma")
+    result = analysis.compare_responders(cohort)
+    assert result.empty
+    assert list(result.columns) == analysis.STATISTICS_COLUMNS
+
+
 # --- all days combined -----------------------------------------------------
 
 
@@ -186,7 +197,9 @@ def test_combined_comparison_counts_each_subject_once(cohort_db):
 
 
 def test_findings_name_the_closest_population_when_nothing_is_significant():
-    result = analysis.compare_responders(frame({"yes": [12, 15, 18], "no": [9, 11, 14]}))
+    result = analysis.compare_responders(
+        frame({"yes": [12, 15, 18], "no": [9, 11, 14]})
+    )
     (line,) = analysis.describe_findings(result)
     assert "no population differs significantly" in line
     assert "b_cell" in line and "q = 0.2" in line
@@ -204,10 +217,14 @@ def test_real_data_combined_matches_independent_calculation_from_the_csv(real_db
         & (raw["sample_type"] == "PBMC")
     ]
     percentage = 100 * group[populations].div(group[populations].sum(axis=1), axis=0)
-    per_subject = percentage.groupby([group["subject"], group["response"]]).mean().reset_index()
+    per_subject = (
+        percentage.groupby([group["subject"], group["response"]]).mean().reset_index()
+    )
 
     cohort = analysis.response_frequencies(real_db)
-    combined = analysis.compare_responders(analysis.subject_means(cohort)).set_index("population")
+    combined = analysis.compare_responders(analysis.subject_means(cohort)).set_index(
+        "population"
+    )
     assert len(combined) == len(populations)
     for population in populations:
         yes = per_subject.loc[per_subject["response"] == "yes", population]
@@ -216,7 +233,6 @@ def test_real_data_combined_matches_independent_calculation_from_the_csv(real_db
         assert combined.loc[population, "n_responders"] == len(yes) == 331
         assert combined.loc[population, "n_non_responders"] == len(no) == 325
         assert combined.loc[population, "p_value"] == pytest.approx(expected.pvalue)
-
 
 
 def test_real_data_matches_independent_calculation_from_the_csv(real_db):

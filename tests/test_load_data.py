@@ -52,7 +52,9 @@ def test_counts_are_stored_one_row_per_population(small_db):
 
 
 def test_empty_response_becomes_null(small_db):
-    assert query(small_db, "SELECT response FROM subjects WHERE subject_id = 'sbjB'") == [(None,)]
+    assert query(
+        small_db, "SELECT response FROM subjects WHERE subject_id = 'sbjB'"
+    ) == [(None,)]
 
 
 def test_running_twice_does_not_duplicate_rows(write_csv, tmp_path):
@@ -67,7 +69,10 @@ def test_new_population_column_is_loaded_without_code_changes(write_csv, tmp_pat
     rows = [row + ",7" for row in SMALL_ROWS]
     db_path = tmp_path / "extra.db"
     load_data.build_database(write_csv(rows, header=HEADER + ",treg"), db_path)
-    assert query(db_path, "SELECT count FROM cell_counts WHERE population = 'treg'") == [(7,)] * 3
+    assert (
+        query(db_path, "SELECT count FROM cell_counts WHERE population = 'treg'")
+        == [(7,)] * 3
+    )
 
 
 def test_conflicting_subject_attributes_are_rejected(write_csv, tmp_path):
@@ -92,7 +97,9 @@ def test_negative_count_is_rejected(write_csv, tmp_path):
 
 def test_duplicate_sample_id_is_rejected(write_csv, tmp_path):
     with pytest.raises(sqlite3.IntegrityError):
-        load_data.build_database(write_csv([SMALL_ROWS[0], SMALL_ROWS[0]]), tmp_path / "bad.db")
+        load_data.build_database(
+            write_csv([SMALL_ROWS[0], SMALL_ROWS[0]]), tmp_path / "bad.db"
+        )
 
 
 def test_real_csv_loads_every_row(real_db):

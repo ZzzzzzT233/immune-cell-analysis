@@ -14,10 +14,43 @@ ROWS = [
     ("prj1", "a", "melanoma", "M", "miraclib", "yes", "s02", "PBMC", 0, 200),
     ("prj1", "b", "melanoma", "F", "miraclib", "no", "s03", "PBMC", 0, 300),
     ("prj3", "c", "melanoma", "M", "miraclib", "no", "s04", "PBMC", 0, 400),
-    ("prj1", "a", "melanoma", "M", "miraclib", "yes", "s05", "PBMC", 7, 500),  # not baseline
+    (
+        "prj1",
+        "a",
+        "melanoma",
+        "M",
+        "miraclib",
+        "yes",
+        "s05",
+        "PBMC",
+        7,
+        500,
+    ),  # not baseline
     ("prj2", "d", "melanoma", "F", "miraclib", "yes", "s06", "WB", 0, 600),  # not PBMC
-    ("prj1", "e", "carcinoma", "M", "miraclib", "yes", "s07", "PBMC", 0, 700),  # not melanoma
-    ("prj1", "f", "melanoma", "M", "phauximab", "yes", "s08", "PBMC", 0, 800),  # not miraclib
+    (
+        "prj1",
+        "e",
+        "carcinoma",
+        "M",
+        "miraclib",
+        "yes",
+        "s07",
+        "PBMC",
+        0,
+        700,
+    ),  # not melanoma
+    (
+        "prj1",
+        "f",
+        "melanoma",
+        "M",
+        "phauximab",
+        "yes",
+        "s08",
+        "PBMC",
+        0,
+        800,
+    ),  # not miraclib
     ("prj1", "g", "healthy", "F", "none", "", "s09", "PBMC", 0, 900),  # healthy control
 ]
 
@@ -54,7 +87,10 @@ def test_samples_per_project(subset_db):
 def test_subject_with_two_samples_is_counted_once(subset_db):
     # Four samples, but only three subjects: "a" has two baseline samples.
     by_response = analysis.subjects_by("response", subset_db, **analysis.BASELINE)
-    assert dict(zip(by_response["response"], by_response["n_subjects"])) == {"yes": 1, "no": 2}
+    assert dict(zip(by_response["response"], by_response["n_subjects"])) == {
+        "yes": 1,
+        "no": 2,
+    }
 
     by_sex = analysis.subjects_by("sex", subset_db, **analysis.BASELINE)
     assert dict(zip(by_sex["sex"], by_sex["n_subjects"])) == {"M": 2, "F": 1}
@@ -122,7 +158,10 @@ def test_real_baseline_counts_match_the_csv(real_db, raw_baseline):
     assert dict(zip(by_project["project"], by_project["n_samples"])) == expected
     assert expected == {"prj1": 384, "prj3": 272}
 
-    for column, reference in (("response", {"yes": 331, "no": 325}), ("sex", {"M": 344, "F": 312})):
+    for column, reference in (
+        ("response", {"yes": 331, "no": 325}),
+        ("sex", {"M": 344, "F": 312}),
+    ):
         counts = analysis.subjects_by(column, real_db, **analysis.BASELINE)
         expected = raw_baseline.groupby(column)["subject"].nunique().to_dict()
         assert dict(zip(counts[column], counts["n_subjects"])) == expected == reference

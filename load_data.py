@@ -28,7 +28,15 @@ DB_PATH = ROOT / "cell_count.db"
 # Columns of the CSV that describe the subject or the sample. Every other
 # column is treated as a cell population, so a new population column in the
 # CSV is loaded without changing this script or the schema.
-SUBJECT_COLUMNS = ["project", "subject", "condition", "age", "sex", "treatment", "response"]
+SUBJECT_COLUMNS = [
+    "project",
+    "subject",
+    "condition",
+    "age",
+    "sex",
+    "treatment",
+    "response",
+]
 SAMPLE_COLUMNS = ["sample", "sample_type", "time_from_treatment_start"]
 
 SCHEMA = """
@@ -136,7 +144,9 @@ def load(tables, db_path):
             for name in ["subjects", "samples", "cell_counts"]:
                 rows = tables[name]
                 placeholders = ", ".join("?" * len(rows[0]))
-                connection.executemany(f"INSERT INTO {name} VALUES ({placeholders})", rows)
+                connection.executemany(
+                    f"INSERT INTO {name} VALUES ({placeholders})", rows
+                )
     finally:
         connection.close()
 

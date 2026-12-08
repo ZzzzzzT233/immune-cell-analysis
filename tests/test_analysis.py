@@ -70,12 +70,17 @@ def test_real_data_matches_independent_pandas_calculation(real_db):
     raw = pd.read_csv(REAL_CSV)
     populations = ["b_cell", "cd8_t_cell", "cd4_t_cell", "nk_cell", "monocyte"]
     expected = raw.melt(
-        id_vars="sample", value_vars=populations, var_name="population", value_name="count"
+        id_vars="sample",
+        value_vars=populations,
+        var_name="population",
+        value_name="count",
     )
     expected["total_count"] = expected.groupby("sample")["count"].transform("sum")
     expected["percentage"] = 100 * expected["count"] / expected["total_count"]
 
-    merged = table.merge(expected, on=["sample", "population"], suffixes=("", "_expected"))
+    merged = table.merge(
+        expected, on=["sample", "population"], suffixes=("", "_expected")
+    )
     assert len(table) == len(expected) == len(merged) == len(raw) * len(populations)
     assert (merged["count"] == merged["count_expected"]).all()
     assert (merged["total_count"] == merged["total_count_expected"]).all()

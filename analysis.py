@@ -34,7 +34,9 @@ ALL_DAYS = "all"  # value of time_from_treatment_start in the combined compariso
 def connect(db_path=DB_PATH):
     """Open the database, with a clear error if it has not been built yet."""
     if not Path(db_path).exists():
-        raise FileNotFoundError(f"{db_path} not found. Run `python load_data.py` first.")
+        raise FileNotFoundError(
+            f"{db_path} not found. Run `python load_data.py` first."
+        )
     return sqlite3.connect(db_path)
 
 
@@ -103,9 +105,29 @@ def response_frequencies(
     Defaults to the question asked in Part 3: PBMC samples of melanoma
     patients treated with miraclib.
     """
-    parameters = {"condition": condition, "treatment": treatment, "sample_type": sample_type}
+    parameters = {
+        "condition": condition,
+        "treatment": treatment,
+        "sample_type": sample_type,
+    }
     with closing(connect(db_path)) as connection:
         return pd.read_sql_query(RESPONSE_QUERY, connection, params=parameters)
+
+
+STATISTICS_COLUMNS = [
+    "time_from_treatment_start",
+    "population",
+    "n_responders",
+    "n_non_responders",
+    "median_responders",
+    "median_non_responders",
+    "median_difference",
+    "prob_responder_higher",
+    "u_statistic",
+    "p_value",
+    "p_adjusted",
+    "significant",
+]
 
 
 def subject_means(frequencies):
@@ -161,10 +183,12 @@ def compare_responders(frequencies, alpha=ALPHA):
             test = mannwhitneyu(responders, non_responders, alternative="two-sided")
             row["u_statistic"] = test.statistic
             row["p_value"] = test.pvalue
-            row["prob_responder_higher"] = test.statistic / (len(responders) * len(non_responders))
+            row["prob_responder_higher"] = test.statistic / (
+                len(responders) * len(non_responders)
+            )
         rows.append(row)
 
-    results = pd.DataFrame(rows)
+    results = pd.DataFrame(rows, columns=STATISTICS_COLUMNS[:-2])
     results["p_adjusted"] = float("nan")
     tested = results["p_value"].notna()
     if tested.any():
@@ -175,13 +199,17 @@ def compare_responders(frequencies, alpha=ALPHA):
     return results
 
 
-def plot_response_boxplots(frequencies, statistics, path, cohort="melanoma, miraclib, PBMC"):
+def plot_response_boxplots(
+    frequencies, statistics, path, cohort="melanoma, miraclib, PBMC"
+):
     """Save one boxplot panel per population: responders vs non-responders by day."""
     data = frequencies.assign(Response=frequencies["response"].map(RESPONSE_LABELS))
     populations = sorted(data["population"].unique())
     times = sorted(data["time_from_treatment_start"].unique())
 
-    figure, axes = plt.subplots(1, len(populations), figsize=(3.4 * len(populations), 4.6))
+    figure, axes = plt.subplots(
+        1, len(populations), figsize=(3.4 * len(populations), 4.6)
+    )
     for axis, population in zip(axes, populations):
         sns.boxplot(
             data=data[data["population"] == population],
@@ -226,9 +254,16 @@ def plot_response_boxplots(frequencies, statistics, path, cohort="melanoma, mira
                 fontweight="bold" if match["significant"].iloc[0] else "normal",
             )
 
-    handles = [plt.Rectangle((0, 0), 1, 1, color=color) for color in RESPONSE_COLORS.values()]
+    handles = [
+        plt.Rectangle((0, 0), 1, 1, color=color) for color in RESPONSE_COLORS.values()
+    ]
     figure.legend(
-        handles, list(RESPONSE_COLORS), loc="upper right", ncol=2, frameon=False, fontsize=10
+        handles,
+        list(RESPONSE_COLORS),
+        loc="upper right",
+        ncol=2,
+        frameon=False,
+        fontsize=10,
     )
     figure.suptitle(
         f"Cell population frequencies: responders vs non-responders ({cohort})",
@@ -326,7 +361,12 @@ FILTERS = ("condition", "treatment", "sample_type", "time", "sex", "response")
 
 # The subset asked for in Part 4: melanoma PBMC samples at baseline from
 # patients treated with miraclib.
-BASELINE = {"condition": "melanoma", "treatment": "miraclib", "sample_type": "PBMC", "time": 0}
+BASELINE = {
+    "condition": "melanoma",
+    "treatment": "miraclib",
+    "sample_type": "PBMC",
+    "time": 0,
+}
 
 
 def _filter_parameters(filters):
@@ -338,7 +378,9 @@ def _filter_parameters(filters):
 
 def _query(sql, filters, db_path):
     with closing(connect(db_path)) as connection:
-        return pd.read_sql_query(COHORT_CTE + sql, connection, params=_filter_parameters(filters))
+        return pd.read_sql_query(
+            COHORT_CTE + sql, connection, params=_filter_parameters(filters)
+        )
 
 
 def select_samples(db_path=DB_PATH, **filters):
@@ -415,7 +457,9 @@ def main():
     print(format_statistics(statistics).to_string(index=False))
     for line in describe_findings(statistics):
         print(line)
-    print(f"\nSupplementary: all days combined, mean per subject ({len(combined)} tests)")
+    print(
+        f"\nSupplementary: all days combined, mean per subject ({len(combined)} tests)"
+    )
     print(format_statistics(combined).to_string(index=False))
     for line in describe_findings(combined):
         print(line)
@@ -433,11 +477,15 @@ def main():
     baseline.to_csv(baseline_path, index=False)
     pd.concat(
         [
-            by_project.set_axis(["value", "count"], axis=1).assign(breakdown="samples per project"),
+            by_project.set_axis(["value", "count"], axis=1).assign(
+                breakdown="samples per project"
+            ),
             by_response.set_axis(["value", "count"], axis=1).assign(
                 breakdown="subjects by response"
             ),
-            by_sex.set_axis(["value", "count"], axis=1).assign(breakdown="subjects by sex"),
+            by_sex.set_axis(["value", "count"], axis=1).assign(
+                breakdown="subjects by sex"
+            ),
         ]
     )[["breakdown", "value", "count"]].to_csv(counts_path, index=False)
 
@@ -450,12 +498,17 @@ def main():
     print("\nSubjects by sex")
     print(by_sex.to_string(index=False))
 
-    mean, n_samples = mean_count("b_cell", condition="melanoma", sex="M", response="yes", time=0)
+    mean, n_samples = mean_count(
+        "b_cell", condition="melanoma", sex="M", response="yes", time=0
+    )
     print(
         "\nAverage B cell count, melanoma male responders at day 0 "
         f"(all sample types and treatments): {mean:.2f} ({n_samples} samples)"
     )
-    print(f"Saved to {baseline_path.relative_to(ROOT)} and {counts_path.relative_to(ROOT)}")
+    print(
+        f"Saved to {baseline_path.relative_to(ROOT)} and {counts_path.relative_to(ROOT)}"
+    )
+
 
 if __name__ == "__main__":
     main()

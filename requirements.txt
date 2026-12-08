@@ -1,19 +1,20 @@
+# Versions are pinned to the ones the project was tested with (Python 3.11+).
 # Data handling (Part 1, 2, 4) - sqlite3 is in the Python standard library
-pandas>=2.2
-numpy>=1.26
+pandas==3.1.2
+numpy==2.5.5
 
 # Statistics (Part 3): Mann-Whitney U, multiple-testing correction
-scipy>=1.13
-statsmodels>=0.14
+scipy==1.18.1
+statsmodels==0.15.0
 
 # Plots (Part 3 boxplots)
-matplotlib>=3.8
-seaborn>=0.13
-plotly>=5.22
+matplotlib==3.11.2
+seaborn==0.13.2
+plotly==7.2.0
 
 # Interactive dashboard
-streamlit>=1.36
+streamlit==1.68.0
 
 # Testing / lint
-pytest>=8.0
-ruff>=0.5
+pytest==9.2.0
+ruff==0.17.6
