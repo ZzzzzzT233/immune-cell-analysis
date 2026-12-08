@@ -1,5 +1,6 @@
 """The dashboard runs end to end on the real data and shows the key results."""
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -63,3 +64,16 @@ def test_hosted_entry_point_builds_a_missing_database(tmp_path, monkeypatch):
     assert not app.error
     assert database.exists()
     assert "656 subjects (331 responders, 325 non-responders)" in text_of(app)
+
+
+def test_hosted_entry_point_survives_visitors_arriving_together(tmp_path, monkeypatch):
+    # The host opens the page for a health check and for the visitor at once.
+    database = tmp_path / "hosted.db"
+    monkeypatch.setattr(analysis, "DB_PATH", database)
+    entry = str(Path(DASHBOARD).with_name("streamlit_app.py"))
+    apps = [AppTest.from_file(entry, default_timeout=120) for _ in range(4)]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda app: app.run(), apps))
+    for app in results:
+        assert not app.exception
+    assert not list(tmp_path.glob("*.building"))
