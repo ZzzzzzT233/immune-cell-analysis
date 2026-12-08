@@ -37,8 +37,16 @@ make dashboard
 
 ## Dashboard
 
-- **Codespaces:** after `make dashboard`, click **Open in Browser** in the
-  notification, or the globe icon next to port 8501 in the **Ports** tab.
+**Live dashboard: <https://immune-cell-analysis-tong.streamlit.app/>**
+
+No setup needed. The free host puts the app to sleep when it has not been
+visited for a while; if a wake-up screen appears, click the button and wait
+about a minute.
+
+To run the same dashboard yourself, after `make dashboard`:
+
+- **Codespaces:** click **Open in Browser** in the notification, or the
+  globe icon next to port 8501 in the **Ports** tab.
 - **Local:** <http://localhost:8501>
 
 It has one tab per question: cell frequencies, responders vs non-responders,
@@ -194,6 +202,8 @@ name adds complexity without information.
 load_data.py      Part 1: builds the database. Standard library only.
 analysis.py       Parts 2-4: all calculations and the figure.
 dashboard.py      Interactive dashboard. Displays results only.
+streamlit_app.py  Start file for the live dashboard: builds the database if
+                  the host has none, then runs dashboard.py.
 Makefile          setup, pipeline, dashboard, test
 tests/            Automated checks (make test)
 ```
@@ -208,7 +218,7 @@ tests/            Automated checks (make test)
 - **The dashboard shows only the groups the task asks about.** Switching
   between groups in Part 3 would invite hunting for one that looks
   significant.
-- **Tests.** 54 checks. Some use small made-up data whose answers can be
+- **Tests.** 56 checks. Some use small made-up data whose answers can be
   worked out by hand. Others recompute the real results directly from the
   CSV by a second route and require the two to match, including the B cell
   average.
