@@ -15,7 +15,8 @@ checking in future data, but it is not a finding.
 
 ## How to run
 
-Works in GitHub Codespaces as is. Run in this order:
+Works in GitHub Codespaces as is. Needs Python 3.11 or newer (Codespaces has
+3.12). Run in this order:
 
 ```bash
 make setup
