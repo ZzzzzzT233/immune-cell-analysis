@@ -52,3 +52,14 @@ def test_dashboard_explains_a_missing_database(tmp_path, monkeypatch):
     monkeypatch.setattr(analysis, "DB_PATH", tmp_path / "missing.db")
     app = AppTest.from_file(DASHBOARD, default_timeout=60).run()
     assert any("make pipeline" in error.value for error in app.error)
+
+
+def test_hosted_entry_point_builds_a_missing_database(tmp_path, monkeypatch):
+    database = tmp_path / "hosted.db"
+    monkeypatch.setattr(analysis, "DB_PATH", database)
+    entry = str(Path(DASHBOARD).with_name("streamlit_app.py"))
+    app = AppTest.from_file(entry, default_timeout=120).run()
+    assert not app.exception
+    assert not app.error
+    assert database.exists()
+    assert "656 subjects (331 responders, 325 non-responders)" in text_of(app)

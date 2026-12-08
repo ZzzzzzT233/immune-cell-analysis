@@ -17,3 +17,4 @@ outputs/
 .ruff_cache/
 .venv.nosync
 .claude/
+*.building
